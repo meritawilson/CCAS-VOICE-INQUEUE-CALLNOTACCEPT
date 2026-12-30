@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE scenario SYSTEM "sipp.dtd">
+
+<!-- In-Queue repro (prompt-not-stopped-after-agent-accept).
+     Derived from multiorg-perf06-HA-Aug18-3min.xml (same INVITE/ACK, same PCAP).
+     DIFFERENCE: the customer does NOT hang up on a timer. The call stays up until the
+     AGENT ends it (spec holds a random 60-120s after accept, then Close VC / End Call),
+     so SIPp WAITS for the server BYE and answers it with 200 OK. Only if no BYE arrives
+     within 600s (queue wait + hold + slack) does SIPp send its own BYE as a safety net.
+     An agent-side BYE is therefore EXPECTED here and is not an Unexpected-Msg failure.
+     NOTE: 52.23.177.100 is the EC2 public IP baked into the reference scenario; EC2 IPs
+     change on restart - update Via/From/Contact/o=/c= if the host changed.
+     DNIS comes from -inf (field0), see inqueue-repro-dnis.csv. DRAFT - not yet run. -->
+<scenario name="InQueue repro - wait for agent BYE (600s safety)">
+
+    <send retrans="500">
+        <![CDATA[
+
+INVITE sip:[field0]@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com:5060 SIP/2.0
+Via: SIP/2.0/[transport] 52.23.177.100:5060;branch=[branch]
+From: <sip:+918050420111@52.23.177.100>;tag=[pid]SIPpTag[call_number]
+To: <sip:[field0]@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com>
+Call-ID: [call_id]
+CSeq: 1 INVITE
+Max-Forwards: 70
+Allow: INVITE,ACK,CANCEL,BYE,OPTIONS
+Accept: application/sdp
+Contact: <sip:+918050420111@52.23.177.100:5060;transport=tls>
+P-Asserted-Identity: <sip:+918050420111@52.23.177.100:5060>
+Supported: replaces
+Content-Disposition: session; handling=required
+Content-Type: application/sdp
+Content-Length: [len]
+
+v=0
+o=Sonus_UAC 900268 34403 IN IP4 52.23.177.100
+s=SIP Media Capabilities
+c=IN IP4 52.23.177.100
+t=0 0
+m=audio [media_port] RTP/AVP 0 18 101
+a=rtpmap:0 PCMU/8000
+a=rtpmap:18 G729/8000
+a=fmtp:18 annexb=no
+a=rtpmap:101 telephone-event/8000
+a=fmtp:101 0-15
+a=sendrecv
+a=ptime:20
+
+        ]]>
+    </send>
+
+    <recv response="100" optional="true"/>
+    <recv response="180" optional="true"/>
+    <recv response="200" rrs="true" rtd="true"/>
+
+    <send>
+        <![CDATA[
+
+ACK [next_url] SIP/2.0
+Via: SIP/2.0/[transport] 52.23.177.100:5060;branch=[branch]
+From: <sip:+918050420111@52.23.177.100>;tag=[pid]SIPpTag[call_number]
+To: <sip:[field0]@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com>[peer_tag_param]
+Call-ID: [call_id]
+CSeq: 1 ACK
+Contact: <sip:+918050420111@52.23.177.100:5060;transport=tls>
+Max-Forwards: 70
+Content-Length: 0
+
+        ]]>
+    </send>
+
+    <!-- Customer audio (~90s PCAP, non-blocking). -->
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/tmp-bkup/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+
+    <!-- Wait for the AGENT-side BYE (normal path). 600s safety net -> label 10 (client BYE). -->
+    <recv request="BYE" timeout="600000" ontimeout="10"/>
+
+    <send next="99">
+        <![CDATA[
+
+SIP/2.0 200 OK
+[last_Via:]
+[last_From:]
+[last_To:]
+[last_Call-ID:]
+[last_CSeq:]
+Contact: <sip:+918050420111@52.23.177.100:5060;transport=tls>
+Content-Length: 0
+
+        ]]>
+    </send>
+
+    <!-- Safety net: agent never hung up within 600s -> customer BYE (counts as a FAILED repro call). -->
+    <label id="10"/>
+    <send retrans="500">
+        <![CDATA[
+
+BYE [next_url] SIP/2.0
+Via: SIP/2.0/[transport] 52.23.177.100:5060;branch=[branch]
+From: <sip:+918050420111@52.23.177.100>;tag=[pid]SIPpTag[call_number]
+To: <sip:[field0]@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com>[peer_tag_param]
+Call-ID: [call_id]
+CSeq: 2 BYE
+Contact: <sip:+918050420111@52.23.177.100:5060;transport=tls>
+Max-Forwards: 70
+Content-Length: 0
+
+        ]]>
+    </send>
+    <recv response="200"/>
+
+    <label id="99"/>
+    <pause milliseconds="5000"/>
+</scenario>

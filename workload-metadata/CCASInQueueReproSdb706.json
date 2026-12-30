@@ -1,0 +1,43 @@
+{
+    "max_duration": 60,
+    "tasks": [
+        {
+            "load_type": "playwright",
+            "version": "1.0.3",
+            "task_name": "CCASInQueueRepro-Sdb706-PZV-1",
+            "users_file": "00Dfif000000PZV_InQueueRepro_50users.csv",
+            "max_duration_in_mins": 60,
+            "ramp_up_interval_millis": 300,
+            "users_count": 50,
+            "scripts": [
+                {
+                    "script_name": "CCASInQueueReproSdb706.spec.js",
+                    "user_allocation_percent": 100,
+                    "arguments": {
+                        "username": "loadtest_user_1770874145199.m5dkohfosm1m@multiorgnativega.org11",
+                        "password": "REDACTED_SET_BEFORE_RUN",
+                        "queueName": "Queue",
+                        "server": "https://sdb706.perf3w.sfdc-x579t5.pc-rnd.salesforce.com/",
+                        "app": "Service Console",
+                        "auraMode": "PRODDEBUG",
+                        "max_duration_in_mins": "60",
+                        "callHoldMinMs": "60000",
+                        "callHoldMaxMs": "120000",
+                        "webrtcGatewayUrl": "https://gateway.webrtc.thb-perf06.unified-engagement1.sfdc-m3mk70.test.salesforce-ccaas.com",
+                        "webrtcGatewayUrl2": "https://gateway.webrtc.thb-perf04.unified-engagement1.sfdc-x579t5.test.salesforce-ccaas.com",
+                        "audioFile": "test-plans/test-asset/Agent_merita_audio.wav",
+                        "screenshot": "true",
+                        "callWaitTime": "100000",
+                        "AgentWaitTime": "100000",
+                        "thinkTime": "12000",
+                        "defaultTimeout": "10000",
+                        "ccasTimeout": "50000",
+                        "webrtcGatewayTimeout": "10000",
+                        "loginWaitTimeout": "60000",
+                        "browserConsoleLogs": "false"
+                    }
+                }
+            ]
+        }
+    ]
+}

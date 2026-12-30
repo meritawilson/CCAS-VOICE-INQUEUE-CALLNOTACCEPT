@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE scenario SYSTEM "sipp.dtd">
+
+<!-- In-Queue repro (Dec 12), derived from multiorg-perf06-HA-Jun18-5min.xml.
+     DNIS hardcoded to +13185287390 (no -inf needed).
+     Max call length 10 min after ACK. The agent is expected to end the call first
+     (random 60-120s hold after accept), so SIPp WAITS for the agent BYE and answers 200 OK.
+     If no BYE arrives within 600s, SIPp sends its own BYE. -->
+<scenario name="InQueue repro perf06 - 10 min max, accept agent BYE">
+
+    <!-- ================= INITIAL INVITE ================= -->
+    <send retrans="500">
+        <![CDATA[
+
+INVITE sip:+13185287390@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com:5060 SIP/2.0
+Via: SIP/2.0/[transport] 23.21.30.48:5060;branch=[branch]
+From: <sip:+918050420111@23.21.30.48>;tag=[pid]SIPpTag[call_number]
+To: <sip:+13185287390@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com>
+Call-ID: [call_id]
+CSeq: 1 INVITE
+Max-Forwards: 70
+Allow: INVITE,ACK,CANCEL,BYE,OPTIONS
+Accept: application/sdp
+Contact: <sip:+918050420111@23.21.30.48:5060;transport=tls>
+P-Asserted-Identity: <sip:+918050420111@23.21.30.48:5060>
+Supported: replaces
+Content-Disposition: session; handling=required
+Content-Type: application/sdp
+Content-Length: [len]
+
+v=0
+o=Sonus_UAC 900268 34403 IN IP4 23.21.30.48
+s=SIP Media Capabilities
+c=IN IP4 23.21.30.48
+t=0 0
+m=audio [media_port] RTP/AVP 0 18 101
+a=rtpmap:0 PCMU/8000
+a=rtpmap:18 G729/8000
+a=fmtp:18 annexb=no
+a=rtpmap:101 telephone-event/8000
+a=fmtp:101 0-15
+a=sendrecv
+a=ptime:20
+
+        ]]>
+    </send>
+
+    <!-- ================= PROVISIONAL ================= -->
+    <recv response="100" optional="true"/>
+    <recv response="180" optional="true"/>
+
+    <!-- ================= 200 OK ================= -->
+    <recv response="200" rrs="true" rtd="true"/>
+
+    <!-- ================= ACK ================= -->
+    <send>
+        <![CDATA[
+
+ACK [next_url] SIP/2.0
+Via: SIP/2.0/[transport] 23.21.30.48:5060;branch=[branch]
+From: <sip:+918050420111@23.21.30.48>;tag=[pid]SIPpTag[call_number]
+To: <sip:+13185287390@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com>[peer_tag_param]
+Call-ID: [call_id]
+CSeq: 1 ACK
+Contact: <sip:+918050420111@23.21.30.48:5060;transport=tls>
+Max-Forwards: 70
+Content-Length: 0
+
+        ]]>
+    </send>
+
+    <!-- ================= MEDIA 0-90s (pcap ~90s, non-blocking) ================= -->
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/pcapfiles/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+    <recv request="BYE" timeout="90000" ontimeout="21" next="50"/>
+
+    <!-- ================= MEDIA 90-180s (pcap ~90s, non-blocking) ================= -->
+    <label id="21"/>
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/pcapfiles/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+    <recv request="BYE" timeout="90000" ontimeout="22" next="50"/>
+
+    <!-- ================= MEDIA 180-270s (pcap ~90s, non-blocking) ================= -->
+    <label id="22"/>
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/pcapfiles/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+    <recv request="BYE" timeout="90000" ontimeout="23" next="50"/>
+
+    <!-- ================= MEDIA 270-360s (pcap ~90s, non-blocking) ================= -->
+    <label id="23"/>
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/pcapfiles/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+    <recv request="BYE" timeout="90000" ontimeout="24" next="50"/>
+
+    <!-- ================= MEDIA 360-450s (pcap ~90s, non-blocking) ================= -->
+    <label id="24"/>
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/pcapfiles/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+    <recv request="BYE" timeout="90000" ontimeout="25" next="50"/>
+
+    <!-- ================= MEDIA 450-540s (pcap ~90s, non-blocking) ================= -->
+    <label id="25"/>
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/pcapfiles/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+    <recv request="BYE" timeout="90000" ontimeout="26" next="50"/>
+
+    <!-- ================= MEDIA 540-600s (pcap ~90s, non-blocking) ================= -->
+    <label id="26"/>
+    <nop>
+        <action>
+            <exec play_pcap_audio="/home/ubuntu/pcapfiles/AF_Orderstatus_g711ulaw-6turns.pcap"/>
+        </action>
+    </nop>
+    <recv request="BYE" timeout="60000" ontimeout="30" next="50"/>
+
+    <!-- ================= CUSTOMER BYE at 10 min ================= -->
+    <label id="30"/>
+    <send retrans="500">
+        <![CDATA[
+
+BYE [next_url] SIP/2.0
+Via: SIP/2.0/[transport] 23.21.30.48:5060;branch=[branch]
+From: <sip:+918050420111@23.21.30.48>;tag=[pid]SIPpTag[call_number]
+To: <sip:+13185287390@thbsip.thb-perf06.sfdc-m3mk70.test.salesforce-ccaas.com>[peer_tag_param]
+Call-ID: [call_id]
+CSeq: 2 BYE
+Contact: <sip:+918050420111@23.21.30.48:5060;transport=tls>
+Max-Forwards: 70
+Content-Length: 0
+
+        ]]>
+    </send>
+    <recv response="200" next="99"/>
+
+    <!-- ================= 200 OK to AGENT BYE ================= -->
+    <label id="50"/>
+    <send>
+        <![CDATA[
+
+SIP/2.0 200 OK
+[last_Via:]
+[last_From:]
+[last_To:]
+[last_Call-ID:]
+[last_CSeq:]
+Contact: <sip:+918050420111@23.21.30.48:5060;transport=tls>
+Content-Length: 0
+
+        ]]>
+    </send>
+
+    <!-- ================= PAUSE BETWEEN ITERATIONS ================= -->
+    <label id="99"/>
+    <pause milliseconds="20000"/>
+</scenario>
